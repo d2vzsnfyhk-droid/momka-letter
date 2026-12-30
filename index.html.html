@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open Me — Digital Letter</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Dancing Script (cursive) + Lora (serif letter) + Poppins (UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Lora:ital,wght@0,400;0,500;1,400&family=Poppins:wght@300;400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-1: #fff0f3;
+      --bg-2: #ffe5ec;
+      --bg-3: #ffc2d1;
+      --rose-dark: #c95d7a;
+      --rose-mid: #e07a96;
+      --rose-soft: #f7b2c4;
+      --cream: #fffaf7;
+      --ink: #4a353b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+      font-family: 'Poppins', sans-serif;
+      color: var(--ink);
+      background: linear-gradient(135deg, var(--bg-1) 0%, var(--bg-2) 50%, var(--bg-3) 100%);
+      background-attachment: fixed;
+    }
+
+    .font-cursive {
+      font-family: 'Dancing Script', cursive;
+    }
+
+    .font-letter {
+      font-family: 'Lora', serif;
+    }
+
+    /* ===== Floating Background Hearts ===== */
+    #hearts-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .floating-heart {
+      position: absolute;
+      bottom: -40px;
+      color: #f48fb1;
+      opacity: 0;
+      animation: floatUp linear forwards;
+      user-select: none;
+      filter: drop-shadow(0 2px 6px rgba(201, 93, 122, 0.25));
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) translateX(0) rotate(0deg) scale(0.7);
+        opacity: 0;
+      }
+      12% {
+        opacity: 0.75;
+      }
+      85% {
+        opacity: 0.65;
+      }
+      100% {
+        transform: translateY(-115vh) translateX(var(--drift, 20px)) rotate(var(--rot, 25deg)) scale(1.15);
+        opacity: 0;
+      }
+    }
+
+    /* Burst hearts when clicking Yes */
+    .burst-heart {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      animation: burstFly 1.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes burstFly {
+      0% {
+        transform: translate(-50%, -50%) scale(0.3) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(calc(-50% + var(--bx)), calc(-50% + var(--by))) scale(1.25) rotate(var(--brot));
+        opacity: 0;
+      }
+    }
+
+    /* ===== 3D Envelope ===== */
+    .envelope-stage {
+      perspective: 1200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 10;
+      transition: opacity 0.6s ease, transform 0.7s ease;
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: min(340px, 86vw);
+      height: calc(min(340px, 86vw) * 0.68);
+      cursor: pointer;
+      filter: drop-shadow(0 20px 35px rgba(183, 86, 114, 0.28));
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .envelope-wrapper:hover:not(.opened) {
+      transform: translateY(-6px) scale(1.02);
+    }
+
+    /* Envelope back body */
+    .envelope-back {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, #f9d5df 0%, #f4bacb 100%);
+      border-radius: 10px;
+      z-index: 1;
+    }
+
+    /* Inner letter preview inside envelope */
+    .envelope-letter-preview {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 8%;
+      height: 82%;
+      background: var(--cream);
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(74, 53, 59, 0.12);
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 18px 16px;
+      text-align: center;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.45s, opacity 0.5s ease 0.45s;
+    }
+
+    .envelope-wrapper.opened .envelope-letter-preview {
+      transform: translateY(-75%);
+    }
+
+    /* Front side flaps (left, right, bottom) using clip-path */
+    .envelope-front {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      border-radius: 10px;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .flap-left {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(125deg, #fde4eb 0%, #f9cdd9 100%);
+      clip-path: polygon(0 0, 52% 54%, 0 100%);
+    }
+
+    .flap-right {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(235deg, #fde4eb 0%, #f7c3d2 100%);
+      clip-path: polygon(100% 0, 48% 54%, 100% 100%);
+    }
+
+    .flap-bottom {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(0deg, #fff5f7 0%, #f9d1dc 100%);
+      clip-path: polygon(0 100%, 50% 48%, 100% 100%);
+      box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    /* Top triangular flap with 3D rotation */
+    .envelope-flap-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 58%;
+      transform-origin: top center;
+      transform: rotateX(0deg);
+      transition: transform 0.75s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .envelope-flap-top::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #ffeaf0 0%, #f6c2d1 100%);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      border-top-left-radius: 10px;
+      border-top-right-radius: 10px;
+      box-shadow: 0 4px 12px rgba(183, 86, 114, 0.15);
+    }
+
+    .envelope-wrapper.opened .envelope-flap-top {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    /* Wax Heart Seal */
+    .wax-seal {
+      position: absolute;
+      top: 52%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #e88ca5 0%, #c95d7a 65%, #a8425e 100%);
+      box-shadow:
+        0 6px 14px rgba(168, 66, 94, 0.42),
+        inset 0 2px 4px rgba(255, 255, 255, 0.45),
+        inset 0 -3px 6px rgba(104, 29, 50, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      transition: transform 0.4s ease, opacity 0.35s ease;
+    }
+
+    .envelope-wrapper:hover:not(.opened) .wax-seal {
+      transform: translate(-50%, -50%) scale(1.08);
+    }
+
+    .envelope-wrapper.opened .wax-seal {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.4);
+      pointer-events: none;
+    }
+
+    /* Front "Open me" label */
+    .envelope-label {
+      position: absolute;
+      bottom: 12%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 4;
+      pointer-events: none;
+      color: #a8425e;
+      text-shadow: 0 1px 2px rgba(255, 255, 255, 0.9);
+      white-space: nowrap;
+      transition: opacity 0.4s ease;
+    }
+
+    .envelope-wrapper.opened .envelope-label {
+      opacity: 0;
+    }
+
+    /* ===== Playful Runaway "No" Button ===== */
+    #no-btn {
+      transition: left 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+                  transform 0.2s ease,
+                  background-color 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    #no-btn.runaway {
+      position: fixed !important;
+      z-index: 45;
+      margin: 0 !important;
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-6deg); }
+      75% { transform: rotate(6deg); }
+    }
+
+    .wiggle {
+      animation: wiggle 0.28s ease-in-out;
+    }
+
+    /* ===== Letter Modal View ===== */
+    #letter-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(255, 240, 243, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.65s ease;
+    }
+
+    #letter-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Soft background photos collage inside letter view */
+    #photo-bg-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+      transition: opacity 0.3s ease, filter 0.3s ease;
+    }
+
+    .bg-photo-polaroid {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 8px 8px 26px 8px;
+      border-radius: 6px;
+      box-shadow: 0 12px 30px rgba(155, 76, 98, 0.2);
+      transition: transform 0.6s ease;
+    }
+
+    .bg-photo-polaroid img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 3px;
+    }
+
+    /* Letter Stationery Card */
+    .letter-card {
+      position: relative;
+      z-index: 2;
+      width: min(620px, 94vw);
+      max-height: 86vh;
+      overflow-y: auto;
+      background: rgba(255, 248, 250, 0.85);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border: 1px solid rgba(224, 122, 150, 0.35);
+      border-radius: 18px;
+      box-shadow:
+        0 25px 60px rgba(183, 86, 114, 0.24),
+        0 0 0 6px rgba(255, 255, 255, 0.55);
+      padding: clamp(26px, 5vw, 48px);
+      transform: translateY(45px) scale(0.95);
+      opacity: 0;
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+    }
+
+    #letter-overlay.visible .letter-card {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Subtle lined paper feel */
+    .letter-body-lines {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent,
+        transparent 31px,
+        rgba(224, 122, 150, 0.14) 32px
+      );
+      line-height: 32px;
+      white-space: pre-wrap;
+    }
+
+    /* Custom subtle scrollbar */
+    .letter-card::-webkit-scrollbar,
+    #customizer-panel::-webkit-scrollbar {
+      width: 6px;
+    }
+    .letter-card::-webkit-scrollbar-thumb,
+    #customizer-panel::-webkit-scrollbar-thumb {
+      background: rgba(201, 93, 122, 0.35);
+      border-radius: 999px;
+    }
+
+    /* ===== Customization Drawer ===== */
+    #customizer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(74, 53, 59, 0.28);
+      backdrop-filter: blur(3px);
+      z-index: 70;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    #customizer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #customizer-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      height: 100%;
+      width: min(390px, 92vw);
+      background: #fff9fb;
+      box-shadow: -12px 0 40px rgba(155, 76, 98, 0.2);
+      z-index: 80;
+      transform: translateX(100%);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow-y: auto;
+    }
+
+    #customizer-panel.open {
+      transform: translateX(0);
+    }
+
+    /* Small toast notification (instead of alert) */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #a8425e;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      box-shadow: 0 10px 25px rgba(168, 66, 94, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      z-index: 100;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen relative select-none">
+
+  <!-- Ambient Floating Hearts Layer -->
+  <div id="hearts-container" aria-hidden="true"></div>
+
+  <!-- Top-Right Discreet Customize Button -->
+  <button
+    id="open-customizer-btn"
+    title="Customize Letter & Photos"
+    class="fixed top-4 right-4 z-50 flex items-center gap-2 px-3.5 py-2 rounded-full bg-white/80 hover:bg-white text-[#a8425e] border border-[#f6b8c9] shadow-md backdrop-blur-sm transition-all duration-200 hover:scale-105 text-xs sm:text-sm font-medium"
+  >
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 20h9"></path>
+      <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+    </svg>
+    <span class="hidden sm:inline">Customize</span>
+  </button>
+
+  <!-- ===== INITIAL SCREEN: ENVELOPE + YES/NO PROMPT ===== -->
+  <main id="envelope-stage" class="envelope-stage w-full px-4 py-10">
+    <!-- Sealed CSS Envelope -->
+    <div id="envelope-wrapper" class="envelope-wrapper" aria-label="Sealed love letter envelope">
+      <div class="envelope-back"></div>
+
+      <!-- Inner letter peeking out during animation -->
+      <div class="envelope-letter-preview">
+        <p id="preview-greeting" class="font-cursive text-xl text-[#c95d7a] mb-1">मेरी प्यारी मैया 🫶🏻</p>
+        <div class="w-3/4 h-1.5 bg-[#f7d6df] rounded-full mb-2"></div>
+        <div class="w-5/6 h-1.5 bg-[#f7d6df] rounded-full mb-2"></div>
+        <div class="w-2/3 h-1.5 bg-[#f7d6df] rounded-full"></div>
+      </div>
+
+      <!-- Front triangular folds -->
+      <div class="envelope-front">
+        <div class="flap-left"></div>
+        <div class="flap-right"></div>
+        <div class="flap-bottom"></div>
+      </div>
+
+      <!-- Top opening flap -->
+      <div class="envelope-flap-top"></div>
+
+      <!-- Heart Wax Seal -->
+      <div class="wax-seal" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-[#fff0f3]" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </div>
+
+      <!-- Front Label -->
+      <span id="envelope-label-text" class="envelope-label font-cursive text-3xl sm:text-4xl font-bold tracking-wide">
+        Kholaaa
+      </span>
+    </div>
+
+    <!-- Prompt & Buttons -->
+    <div id="prompt-section" class="mt-10 flex flex-col items-center text-center transition-opacity duration-500">
+      <h1 class="font-cursive text-4xl sm:text-5xl text-[#b54766] drop-shadow-sm mb-2">
+        Will you open this?
+      </h1>
+      <p id="dodge-hint" class="text-xs sm:text-sm text-[#9e5c6f] h-5 mb-5 transition-all duration-300">
+        I wrote something special just for you...
+      </p>
+
+      <div id="buttons-row" class="flex items-center justify-center gap-4 min-h-[52px]">
+        <!-- YES Button -->
+        <button
+          id="yes-btn"
+          class="px-9 py-3 rounded-full bg-gradient-to-r from-[#d96c89] to-[#c95d7a] hover:from-[#cf5d7c] hover:to-[#b84c69] text-white font-semibold text-base shadow-[0_10px_24px_rgba(201,93,122,0.38)] hover:shadow-[0_14px_28px_rgba(201,93,122,0.48)] transform hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer"
+        >
+          Yes 💖
+        </button>
+
+        <!-- Runaway NO Button -->
+        <button
+          id="no-btn"
+          class="px-8 py-3 rounded-full bg-white/85 hover:bg-white text-[#a8425e] border-2 border-[#f2b5c6] font-medium text-base shadow-sm cursor-pointer"
+        >
+          No
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== REVEALED LETTER MODAL OVERLAY ===== -->
+  <section id="letter-overlay" aria-modal="true" role="dialog" aria-label="Digital Letter">
+    <!-- Soft Background Photos Collage Layer -->
+    <div id="photo-bg-layer"></div>
+
+    <!-- Letter Card -->
+    <article class="letter-card">
+      <!-- Top decorative divider -->
+      <div class="flex items-center justify-between mb-6 pb-3 border-b border-[#f4d4de]">
+        <div class="flex items-center gap-2 text-[#c95d7a]">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+          <span class="text-xs uppercase tracking-[0.2em] font-medium opacity-80">For You</span>
+        </div>
+
+        <button
+          id="replay-inline-btn"
+          class="text-xs text-[#b85672] hover:text-[#8e3650] bg-[#fff0f4] hover:bg-[#ffe1ea] px-3 py-1.5 rounded-full transition-colors font-medium"
+        >
+          ↺ Replay
+        </button>
+      </div>
+
+      <!-- Greeting -->
+      <h2 id="letter-greeting" class="font-cursive text-4xl sm:text-5xl text-[#b54766] mb-5">
+        मेरी प्यारी मैया 🫶🏻
+      </h2>
+
+      <!-- Body Text -->
+      <div
+        id="letter-body"
+        class="font-letter letter-body-lines text-[15px] sm:text-base text-[#4a353b] select-text mb-8"
+      ></div>
+
+      <!-- Sign-off -->
+      <div class="flex flex-col items-end mt-6 pt-2">
+        <p id="letter-signoff" class="font-cursive text-3xl sm:text-4xl text-[#c95d7a] text-right">
+          सधै तिम्रो
+        </p>
+        <p id="letter-sender" class="font-letter italic text-sm text-[#8a5d6a] mt-1">
+          चन्दन
+        </p>
+      </div>
+
+      <!-- Bottom quick action -->
+      <div class="mt-8 pt-4 border-t border-[#f4d4de] flex flex-wrap items-center justify-between gap-3">
+        <p class="text-xs text-[#a16e7c]">Tap anywhere on Customize to add your own words &amp; photos.</p>
+        <button
+          id="edit-from-letter-btn"
+          class="text-xs font-medium px-4 py-2 rounded-full bg-[#ffe5ec] hover:bg-[#ffd1de] text-[#a8425e] transition-colors"
+        >
+          Edit Letter &amp; Photos
+        </button>
+      </div>
+    </article>
+  </section>
+
+  <!-- ===== CUSTOMIZATION DRAWER ===== -->
+  <div id="customizer-backdrop"></div>
+  <aside id="customizer-panel" class="p-6 flex flex-col gap-5" aria-label="Customize Letter and Photos">
+    <div class="flex items-center justify-between pb-3 border-b border-[#f3d4dd]">
+      <div>
+        <h3 class="font-cursive text-3xl text-[#b54766] leading-none">Customize Letter</h3>
+        <p class="text-xs text-[#9e6a79] mt-1">Changes save automatically in your browser</p>
+      </div>
+      <button
+        id="close-customizer-btn"
+        aria-label="Close customization panel"
+        class="w-8 h-8 rounded-full bg-[#ffe8ef] hover:bg-[#ffd2df] text-[#a8425e] flex items-center justify-center transition-colors"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- Envelope Label -->
+    <div class="flex flex-col gap-1.5">
+      <label for="input-label" class="text-xs font-semibold uppercase tracking-wider text-[#9e5c6f]">
+        Envelope Front Label
+      </label>
+      <input
+        id="input-label"
+        type="text"
+        class="w-full px-3.5 py-2.5 rounded-xl border border-[#f2c4d1] bg-white text-sm text-[#4a353b] focus:outline-none focus:ring-2 focus:ring-[#e07a96]"
+        placeholder="Open me"
+      />
+    </div>
+
+    <!-- Greeting -->
+    <div class="flex flex-col gap-1.5">
+      <label for="input-greeting" class="text-xs font-semibold uppercase tracking-wider text-[#9e5c6f]">
+        Greeting
+      </label>
+      <input
+        id="input-greeting"
+        type="text"
+        class="w-full px-3.5 py-2.5 rounded-xl border border-[#f2c4d1] bg-white text-sm text-[#4a353b] focus:outline-none focus:ring-2 focus:ring-[#e07a96]"
+        placeholder="My Dearest,"
+      />
+    </div>
+
+    <!-- Letter Body -->
+    <div class="flex flex-col gap-1.5">
+      <label for="input-body" class="text-xs font-semibold uppercase tracking-wider text-[#9e5c6f]">
+        Your Letter Message
+      </label>
+      <textarea
+        id="input-body"
+        rows="7"
+        class="w-full px-3.5 py-2.5 rounded-xl border border-[#f2c4d1] bg-white text-sm text-[#4a353b] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#e07a96] resize-y"
+        placeholder="Paste your heartfelt message here..."
+      ></textarea>
+    </div>
+
+    <!-- Sign-off & Name -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="flex flex-col gap-1.5">
+        <label for="input-signoff" class="text-xs font-semibold uppercase tracking-wider text-[#9e5c6f]">
+          Sign-off
+        </label>
+        <input
+          id="input-signoff"
+          type="text"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-[#f2c4d1] bg-white text-sm text-[#4a353b] focus:outline-none focus:ring-2 focus:ring-[#e07a96]"
+          placeholder="Forever yours,"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="input-sender" class="text-xs font-semibold uppercase tracking-wider text-[#9e5c6f]">
+          Your Name
+        </label>
+        <input
+          id="input-sender"
+          type="text"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-[#f2c4d1] bg-white text-sm text-[#4a353b] focus:outline-none focus:ring-2 focus:ring-[#e07a96]"
+          placeholder="With all my love"
+        />
+      </div>
+    </div>
+
+    <!-- Photo Upload Section -->
+    <div class="flex flex-col gap-2 pt-2 border-t border-[#f3d4dd]">
+      <div class="flex items-center justify-between">
+        <label class="text-xs font-semibold uppercase tracking-wider text-[#9e5c6f]">
+          Background Photos
+        </label>
+        <button id="clear-photos-btn" class="text-xs text-[#c95d7a] hover:underline hidden">
+          Clear all
+        </button>
+      </div>
+
+      <label
+        for="photo-upload"
+        class="flex flex-col items-center justify-center gap-1.5 py-4 px-3 rounded-xl border-2 border-dashed border-[#eab4c4] bg-[#fff4f7] hover:bg-[#ffeaf0] text-[#a8425e] cursor-pointer transition-colors text-center"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect>
+          <circle cx="9" cy="9" r="2"></circle>
+          <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
+        </svg>
+        <span class="text-xs font-medium">Click to upload one or more photos</span>
+        <span class="text-[11px] opacity-75">Shown softly behind the letter</span>
+      </label>
+      <input id="photo-upload" type="file" accept="image/*" multiple class="hidden" />
+
+      <!-- Uploaded thumbnails -->
+      <div id="photo-thumbnails" class="flex flex-wrap gap-2 mt-1"></div>
+
+      <!-- Opacity & Blur Sliders -->
+      <div class="grid grid-cols-2 gap-3 mt-2">
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between text-[11px] text-[#8a5d6a]">
+            <span>Photo Opacity</span>
+            <span id="opacity-val">65%</span>
+          </div>
+          <input id="photo-opacity-slider" type="range" min="10" max="100" value="65" class="accent-[#c95d7a] w-full" />
+        </div>
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between text-[11px] text-[#8a5d6a]">
+            <span>Soft Blur</span>
+            <span id="blur-val">0px</span>
+          </div>
+          <input id="photo-blur-slider" type="range" min="0" max="8" step="0.5" value="0" class="accent-[#c95d7a] w-full" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Drawer Action Buttons -->
+    <div class="flex flex-col gap-2.5 pt-3 mt-auto border-t border-[#f3d4dd]">
+      <button
+        id="replay-drawer-btn"
+        class="w-full py-2.5 rounded-full bg-gradient-to-r from-[#d96c89] to-[#c95d7a] text-white text-sm font-medium shadow-md hover:opacity-95 transition-opacity"
+      >
+        ↺ Replay Envelope Animation
+      </button>
+      <button
+        id="reset-default-btn"
+        class="w-full py-2 rounded-full bg-[#fff0f4] hover:bg-[#ffe1ea] text-[#a8425e] text-xs font-medium transition-colors"
+      >
+        Reset to Default Placeholder
+      </button>
+    </div>
+  </aside>
+
+  <!-- Toast Message -->
+  <div id="toast" role="status" aria-live="polite">Saved!</div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'blush_digital_letter_v2';
+
+      // Pre-filled romantic content
+      const DEFAULT_DATA = {
+        label: 'Kholaaa',
+        greeting: 'मेरी प्यारी मैया 🫶🏻',
+        body:
+          'Happy new year momka🫶🏻 new year ko dherai dherai suvakamana ani aba i made alot of mistakes kati janeea garey kati anjaan ma garey ani maile garda timle aafumai question garni situation aayo i’m so sorry for that i’m the reason behind ur anxiousness ani i’m the reason u always became sad ani aba j j vayo sabai ko lagi i’m extremely sorry ik sorry vanera kei thikxta hudena tara pani i’m so guilty ani change ko kura ma change vayirakheko thye genuinely ani tei ho wish you veryvery best sabai kura ko lagi i don’t think you’ll talk to me tara i’m here for you tei ho take your time momka ani feri pai Happy New Year 2027❤️✨\n\nAni i had made alot of mistakes hera aba past years ma dherai galti haru boley iknow dherai patak hurt garey barambar hurt garey jas karan yo sab vayeko ho hai ani ma genuinely change vakai ho momka i don’t really seeked other girl’s attention hai let me make you clear ani aba new year bata let’s talk aliali 😭😭 ma koi kt sanga boldina na timro sathi sanga na koi sanga kassam se koi sanga boldina istg just tmy vaye pugxa malai tmy just you malai koi chaidena k aru ani if aba if i just talked matra with aru kt jo sukai hos timrai sathi nei vayeni hos if i did i’ll give a proper goodbye to you k i’m genuinely changed momka change vaxu kassam se just a fucking chance sakena vaney ma aafai proper goodbye dinxu timlai\n\nani malai sachimai ekdam guilt xa all the mistakes haru i did momka so i won’t do any mistake k any aha ma koi sanga ni boldina just you ani ma timlai ramro treat garxu ma genuinely change vaxu timro lagi ajhai hunxu hami sangai padhni sangai basni ramro hudai gayipo halxa ki k tha if vayena vaney xuttini option hami sanga xadai xa aba ni testo kei va vaney ma kaile contact gardina vanekai xu momka tei ho i genuinely want to prove my self k starting form 2027 all the mistakes ra lies 26 ma tyagera i want to show you the new me no mistakes no lies just love care and support momka let’s just try to get out from the past and start new begining of us from this new year momka so let’s think about it i ain’t pressuring for you to stay in relation with me we can just talk normally on regular basis slowly slowly ani if it felt right to you than in your saying we can stay in relationship navaye i’m not forcing momka i’ll be the man you wanted i’ll prove myself sachi sabbai kura haru pani ramro garxu kya momka tei ho so an we restart momka? not by pretending nothing happened but by learning from it together let\'s let go of the pain without letting go of each other momka let\'s wipe the tears heal the wounds and rebuild something stronger than before i believe in us i believe in you you\'re my baby my girl the one my heart always comes back to i don\'t want a life without you k na ta aile na ta paxi let\'s js rewrite our story with more love more honesty and more understanding momkaa relation ko lagi force gareko haina bht we can start by talkingg again ni momka tmy ta meri paran hau🫶🏻 i js really love you alott momka once again Happy New Year and Happy New Me ❤️✨',
+        signoff: 'सधै तिम्रो',
+        sender: 'चन्दन',
+        photos: [],
+        photoOpacity: 65,
+        photoBlur: 0
+      };
+
+      const DODGE_TEXTS = [
+        'No',
+        'Nope!',
+        'Try again!',
+        "Can't catch me!",
+        'Nice try 😉',
+        'Click Yes instead!'
+      ];
+
+      const DODGE_HINTS = [
+        'Oops, that button is a little shy! 😄',
+        'Looks like "No" is running away...',
+        'You really only have one choice here 💕',
+        'Just click Yes already! ✨'
+      ];
+
+      let state = loadState();
+      let dodgeCount = 0;
+      let isOpened = false;
+
+      // ===== DOM References =====
+      const heartsContainer = document.getElementById('hearts-container');
+      const envelopeStage = document.getElementById('envelope-stage');
+      const envelopeWrapper = document.getElementById('envelope-wrapper');
+      const envelopeLabelText = document.getElementById('envelope-label-text');
+      const previewGreeting = document.getElementById('preview-greeting');
+      const promptSection = document.getElementById('prompt-section');
+      const dodgeHint = document.getElementById('dodge-hint');
+      const yesBtn = document.getElementById('yes-btn');
+      const noBtn = document.getElementById('no-btn');
+      const buttonsRow = document.getElementById('buttons-row');
+
+      const letterOverlay = document.getElementById('letter-overlay');
+      const photoBgLayer = document.getElementById('photo-bg-layer');
+      const letterGreeting = document.getElementById('letter-greeting');
+      const letterBody = document.getElementById('letter-body');
+      const letterSignoff = document.getElementById('letter-signoff');
+      const letterSender = document.getElementById('letter-sender');
+
+      const openCustomizerBtn = document.getElementById('open-customizer-btn');
+      const closeCustomizerBtn = document.getElementById('close-customizer-btn');
+      const editFromLetterBtn = document.getElementById('edit-from-letter-btn');
+      const customizerBackdrop = document.getElementById('customizer-backdrop');
+      const customizerPanel = document.getElementById('customizer-panel');
+
+      const inputLabel = document.getElementById('input-label');
+      const inputGreeting = document.getElementById('input-greeting');
+      const inputBody = document.getElementById('input-body');
+      const inputSignoff = document.getElementById('input-signoff');
+      const inputSender = document.getElementById('input-sender');
+      const photoUpload = document.getElementById('photo-upload');
+      const photoThumbnails = document.getElementById('photo-thumbnails');
+      const clearPhotosBtn = document.getElementById('clear-photos-btn');
+      const opacitySlider = document.getElementById('photo-opacity-slider');
+      const opacityVal = document.getElementById('opacity-val');
+      const blurSlider = document.getElementById('photo-blur-slider');
+      const blurVal = document.getElementById('blur-val');
+
+      const replayInlineBtn = document.getElementById('replay-inline-btn');
+      const replayDrawerBtn = document.getElementById('replay-drawer-btn');
+      const resetDefaultBtn = document.getElementById('reset-default-btn');
+      const toast = document.getElementById('toast');
+
+      // ===== Persistence =====
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            return { ...DEFAULT_DATA, ...JSON.parse(saved) };
+          }
+        } catch (err) {
+          console.warn('Could not load saved letter:', err);
+        }
+        return { ...DEFAULT_DATA };
+      }
+
+      function saveState(showNotice = false) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (showNotice) showToast('Saved automatically');
+        } catch (err) {
+          showToast('Storage full — try smaller photos');
+        }
+      }
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      // ===== Render Content =====
+      function renderContent() {
+        envelopeLabelText.textContent = state.label || 'Open me';
+        previewGreeting.textContent = state.greeting || 'My Dearest,';
+        letterGreeting.textContent = state.greeting || '';
+        letterBody.textContent = state.body || '';
+        letterSignoff.textContent = state.signoff || '';
+        letterSender.textContent = state.sender || '';
+
+        // Sync form inputs
+        inputLabel.value = state.label;
+        inputGreeting.value = state.greeting;
+        inputBody.value = state.body;
+        inputSignoff.value = state.signoff;
+        inputSender.value = state.sender;
+        opacitySlider.value = state.photoOpacity;
+        opacityVal.textContent = `${state.photoOpacity}%`;
+        blurSlider.value = state.photoBlur;
+        blurVal.textContent = `${state.photoBlur}px`;
+
+        renderPhotos();
+      }
+
+      // Render soft polaroid collage behind the letter card
+      function renderPhotos() {
+        photoBgLayer.innerHTML = '';
+        photoThumbnails.innerHTML = '';
+        photoBgLayer.style.opacity = (state.photoOpacity / 100).toFixed(2);
+        photoBgLayer.style.filter = `blur(${state.photoBlur}px)`;
+
+        const hasPhotos = Array.isArray(state.photos) && state.photos.length > 0;
+        clearPhotosBtn.classList.toggle('hidden', !hasPhotos);
+
+        if (!hasPhotos) {
+          // Subtle decorative blush heart frames when no photos are uploaded yet
+          const decoSpots = [
+            { top: '8%', left: '5%', rot: '-12deg', size: 110 },
+            { top: '12%', right: '6%', rot: '10deg', size: 100 },
+            { bottom: '10%', left: '7%', rot: '9deg', size: 95 },
+            { bottom: '8%', right: '6%', rot: '-11deg', size: 115 }
+          ];
+          decoSpots.forEach((spot) => {
+            const frame = document.createElement('div');
+            frame.className = 'bg-photo-polaroid hidden sm:block';
+            frame.style.width = `${spot.size}px`;
+            frame.style.height = `${spot.size + 18}px`;
+            if (spot.top) frame.style.top = spot.top;
+            if (spot.bottom) frame.style.bottom = spot.bottom;
+            if (spot.left) frame.style.left = spot.left;
+            if (spot.right) frame.style.right = spot.right;
+            frame.style.transform = `rotate(${spot.rot})`;
+            frame.innerHTML = `
+              <div class="w-full h-full rounded bg-gradient-to-br from-[#ffe5ec] to-[#ffc2d1] flex items-center justify-center text-[#d96c89] text-2xl opacity-70">
+                ♥
+              </div>
+            `;
+            photoBgLayer.appendChild(frame);
+          });
+          return;
+        }
+
+        // Fixed tasteful corner/edge positions for uploaded photos
+        const spots = [
+          { top: '4%', left: '3%', rot: '-10deg' },
+          { top: '6%', right: '4%', rot: '11deg' },
+          { bottom: '6%', left: '4%', rot: '8deg' },
+          { bottom: '5%', right: '3%', rot: '-9deg' },
+          { top: '40%', left: '2%', rot: '-6deg' },
+          { top: '42%', right: '2%', rot: '7deg' }
+        ];
+
+        state.photos.forEach((dataUrl, idx) => {
+          // Polaroid in background collage
+          const spot = spots[idx % spots.length];
+          const polaroid = document.createElement('div');
+          polaroid.className = 'bg-photo-polaroid';
+          const size = window.innerWidth < 640 ? 120 : 185;
+          polaroid.style.width = `${size}px`;
+          polaroid.style.height = `${Math.round(size * 1.12)}px`;
+          if (spot.top) polaroid.style.top = spot.top;
+          if (spot.bottom) polaroid.style.bottom = spot.bottom;
+          if (spot.left) polaroid.style.left = spot.left;
+          if (spot.right) polaroid.style.right = spot.right;
+          polaroid.style.transform = `rotate(${spot.rot})`;
+
+          const img = document.createElement('img');
+          img.src = dataUrl;
+          img.alt = `Uploaded memory ${idx + 1}`;
+          polaroid.appendChild(img);
+          photoBgLayer.appendChild(polaroid);
+
+          // Thumbnail inside customizer drawer
+          const thumbWrap = document.createElement('div');
+          thumbWrap.className = 'relative w-14 h-14 rounded-lg overflow-hidden border border-[#f2c4d1] shadow-sm group';
+          const tImg = document.createElement('img');
+          tImg.src = dataUrl;
+          tImg.className = 'w-full h-full object-cover';
+          const removeBtn = document.createElement('button');
+          removeBtn.type = 'button';
+          removeBtn.textContent = '×';
+          removeBtn.title = 'Remove photo';
+          removeBtn.className =
+            'absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-[#a8425e] text-white text-[10px] leading-none flex items-center justify-center opacity-90 hover:opacity-100';
+          removeBtn.addEventListener('click', () => {
+            state.photos.splice(idx, 1);
+            saveState(true);
+            renderPhotos();
+          });
+          thumbWrap.appendChild(tImg);
+          thumbWrap.appendChild(removeBtn);
+          photoThumbnails.appendChild(thumbWrap);
+        });
+      }
+
+      // ===== Floating Ambient Hearts =====
+      const HEART_CHARS = ['♥', '♡', '❤', '💕', '💗'];
+      function spawnFloatingHeart() {
+        const heart = document.createElement('span');
+        heart.className = 'floating-heart';
+        heart.textContent = HEART_CHARS[Math.floor(Math.random() * HEART_CHARS.length)];
+        const left = Math.random() * 100;
+        const size = 12 + Math.random() * 20;
+        const duration = 7 + Math.random() * 7;
+        const drift = (Math.random() - 0.5) * 90;
+        const rot = (Math.random() - 0.5) * 50;
+
+        heart.style.left = `${left}vw`;
+        heart.style.fontSize = `${size}px`;
+        heart.style.animationDuration = `${duration}s`;
+        heart.style.setProperty('--drift', `${drift}px`);
+        heart.style.setProperty('--rot', `${rot}deg`);
+
+        heartsContainer.appendChild(heart);
+        setTimeout(() => heart.remove(), duration * 1000 + 200);
+      }
+
+      // Burst of hearts from a center point when clicking "Yes"
+      function burstHearts(x, y, count = 22) {
+        for (let i = 0; i < count; i++) {
+          const el = document.createElement('span');
+          el.className = 'burst-heart';
+          el.textContent = HEART_CHARS[Math.floor(Math.random() * HEART_CHARS.length)];
+          el.style.left = `${x}px`;
+          el.style.top = `${y}px`;
+          el.style.fontSize = `${16 + Math.random() * 18}px`;
+          el.style.color = i % 2 === 0 ? '#e07a96' : '#c95d7a';
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const dist = 90 + Math.random() * 180;
+          el.style.setProperty('--bx', `${Math.cos(angle) * dist}px`);
+          el.style.setProperty('--by', `${Math.sin(angle) * dist - 40}px`);
+          el.style.setProperty('--brot', `${(Math.random() - 0.5) * 90}deg`);
+          document.body.appendChild(el);
+          setTimeout(() => el.remove(), 1450);
+        }
+      }
+
+      // ===== Runaway "No" Button =====
+      function dodgeNoButton(event) {
+        if (isOpened) return;
+        if (event && event.type === 'touchstart') {
+          event.preventDefault();
+        }
+
+        dodgeCount++;
+        noBtn.classList.add('runaway');
+
+        // Measure safe viewport bounds
+        const btnRect = noBtn.getBoundingClientRect();
+        const pad = 20;
+        const maxX = Math.max(pad, window.innerWidth - btnRect.width - pad);
+        const maxY = Math.max(pad, window.innerHeight - btnRect.height - pad);
+
+        // Pick a random safe spot away from the current position
+        let newX = pad + Math.random() * (maxX - pad);
+        let newY = pad + Math.random() * (maxY - pad);
+
+        // Avoid overlapping the Yes button directly if possible
+        const yesRect = yesBtn.getBoundingClientRect();
+        const overlapsYes =
+          newX < yesRect.right + 16 &&
+          newX + btnRect.width > yesRect.left - 16 &&
+          newY < yesRect.bottom + 16 &&
+          newY + btnRect.height > yesRect.top - 16;
+
+        if (overlapsYes) {
+          newY = newY > window.innerHeight / 2 ? pad + 20 : maxY - 20;
+        }
+
+        noBtn.style.left = `${Math.round(newX)}px`;
+        noBtn.style.top = `${Math.round(newY)}px`;
+
+        // Update text & subtle wiggle after dodging
+        const textIndex = Math.min(dodgeCount, DODGE_TEXTS.length - 1);
+        noBtn.textContent = DODGE_TEXTS[textIndex];
+        dodgeHint.textContent = DODGE_HINTS[(dodgeCount - 1) % DODGE_HINTS.length];
+
+        noBtn.classList.remove('wiggle');
+        void noBtn.offsetWidth; // trigger reflow
+        noBtn.classList.add('wiggle');
+      }
+
+      noBtn.addEventListener('pointerenter', dodgeNoButton);
+      noBtn.addEventListener('touchstart', dodgeNoButton, { passive: false });
+      noBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        dodgeNoButton(e);
+      });
+
+      // Keep runaway button inside viewport on resize
+      window.addEventListener('resize', () => {
+        if (noBtn.classList.contains('runaway') && !isOpened) {
+          const rect = noBtn.getBoundingClientRect();
+          const clampedX = Math.min(Math.max(16, rect.left), window.innerWidth - rect.width - 16);
+          const clampedY = Math.min(Math.max(16, rect.top), window.innerHeight - rect.height - 16);
+          noBtn.style.left = `${clampedX}px`;
+          noBtn.style.top = `${clampedY}px`;
+        }
+        if (state.photos.length > 0) renderPhotos();
+      });
+
+      // ===== Opening the Envelope =====
+      function openLetterSequence() {
+        if (isOpened) return;
+        isOpened = true;
+
+        // Burst hearts from Yes button / envelope center
+        const rect = envelopeWrapper.getBoundingClientRect();
+        burstHearts(rect.left + rect.width / 2, rect.top + rect.height / 2, 26);
+
+        // Hide prompt & runaway No button
+        promptSection.style.opacity = '0';
+        promptSection.style.pointerEvents = 'none';
+        noBtn.style.opacity = '0';
+        noBtn.style.pointerEvents = 'none';
+
+        // Trigger 3D flap open & letter slide up
+        envelopeWrapper.classList.add('opened');
+
+        // Reveal full comfortable letter card smoothly
+        setTimeout(() => {
+          letterOverlay.classList.add('visible');
+        }, 1050);
+      }
+
+      yesBtn.addEventListener('click', openLetterSequence);
+      envelopeWrapper.addEventListener('click', openLetterSequence);
+
+      // ===== Replay Envelope =====
+      function replayEnvelope() {
+        isOpened = false;
+        dodgeCount = 0;
+
+        closeCustomizer();
+        letterOverlay.classList.remove('visible');
+        envelopeWrapper.classList.remove('opened');
+
+        // Reset prompt and No button back to original spot
+        promptSection.style.opacity = '1';
+        promptSection.style.pointerEvents = 'auto';
+        dodgeHint.textContent = 'I wrote something special just for you...';
+
+        noBtn.classList.remove('runaway', 'wiggle');
+        noBtn.style.left = '';
+        noBtn.style.top = '';
+        noBtn.style.opacity = '1';
+        noBtn.style.pointerEvents = 'auto';
+        noBtn.textContent = 'No';
+        if (!buttonsRow.contains(noBtn)) {
+          buttonsRow.appendChild(noBtn);
+        }
+      }
+
+      replayInlineBtn.addEventListener('click', replayEnvelope);
+      replayDrawerBtn.addEventListener('click', replayEnvelope);
+
+      // ===== Customizer Drawer Controls =====
+      function openCustomizer() {
+        customizerBackdrop.classList.add('open');
+        customizerPanel.classList.add('open');
+      }
+
+      function closeCustomizer() {
+        customizerBackdrop.classList.remove('open');
+        customizerPanel.classList.remove('open');
+      }
+
+      openCustomizerBtn.addEventListener('click', openCustomizer);
+      editFromLetterBtn.addEventListener('click', openCustomizer);
+      closeCustomizerBtn.addEventListener('click', closeCustomizer);
+      customizerBackdrop.addEventListener('click', closeCustomizer);
+
+      // Live input binding with auto-save
+      inputLabel.addEventListener('input', (e) => {
+        state.label = e.target.value;
+        envelopeLabelText.textContent = state.label || 'Open me';
+        saveState(false);
+      });
+      inputGreeting.addEventListener('input', (e) => {
+        state.greeting = e.target.value;
+        letterGreeting.textContent = state.greeting;
+        previewGreeting.textContent = state.greeting || 'My Dearest,';
+        saveState(false);
+      });
+      inputBody.addEventListener('input', (e) => {
+        state.body = e.target.value;
+        letterBody.textContent = state.body;
+        saveState(false);
+      });
+      inputSignoff.addEventListener('input', (e) => {
+        state.signoff = e.target.value;
+        letterSignoff.textContent = state.signoff;
+        saveState(false);
+      });
+      inputSender.addEventListener('input', (e) => {
+        state.sender = e.target.value;
+        letterSender.textContent = state.sender;
+        saveState(false);
+      });
+
+      // Photo uploads via FileReader
+      photoUpload.addEventListener('change', (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+
+        let processed = 0;
+        files.forEach((file) => {
+          if (!file.type.startsWith('image/')) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            state.photos.push(ev.target.result);
+            processed++;
+            if (processed === files.length) {
+              saveState(true);
+              renderPhotos();
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+        photoUpload.value = '';
+      });
+
+      clearPhotosBtn.addEventListener('click', () => {
+        state.photos = [];
+        saveState(true);
+        renderPhotos();
+      });
+
+      opacitySlider.addEventListener('input', (e) => {
+        state.photoOpacity = Number(e.target.value);
+        opacityVal.textContent = `${state.photoOpacity}%`;
+        photoBgLayer.style.opacity = (state.photoOpacity / 100).toFixed(2);
+        saveState(false);
+      });
+
+      blurSlider.addEventListener('input', (e) => {
+        state.photoBlur = Number(e.target.value);
+        blurVal.textContent = `${state.photoBlur}px`;
+        photoBgLayer.style.filter = `blur(${state.photoBlur}px)`;
+        saveState(false);
+      });
+
+      resetDefaultBtn.addEventListener('click', () => {
+        state = { ...DEFAULT_DATA };
+        saveState(true);
+        renderContent();
+        showToast('Reset to default template');
+      });
+
+      // ===== Init =====
+      renderContent();
+      // Start gentle background hearts
+      for (let i = 0; i < 6; i++) {
+        setTimeout(spawnFloatingHeart, i * 450);
+      }
+      setInterval(spawnFloatingHeart, 950);
+    })();
+  </script>
+</body>
+</html>
